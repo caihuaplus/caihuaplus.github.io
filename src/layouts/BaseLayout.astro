@@ -13,17 +13,42 @@ const { title, description, reading = false } = Astro.props;
   <head><BaseHead title={title} description={description} /><script is:inline>try{document.documentElement.dataset.theme=localStorage.getItem('blog-theme')|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme='light'}</script><slot name="head" /></head>
   <body><Header /><div class:list={['site-grid', { 'site-grid--reading': reading }]}><Sidebar /><main class="site-main"><slot /></main></div><div class="footer-wrap"><Footer /></div>
   <script is:inline>
+    (()=>{
     const themeButton=document.querySelector('#theme-toggle');
-    themeButton?.addEventListener('click',()=>{
-      const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
-      const apply=()=>{document.documentElement.dataset.theme=next;try{localStorage.setItem('blog-theme',next)}catch{}};
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches && document.startViewTransition){
-        const transition=document.startViewTransition(apply);
-        transition.ready.then(()=>{document.documentElement.animate([{clipPath:next==='dark'?'inset(0 0 100% 0)':'inset(100% 0 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:480,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})}).catch(()=>{});
-      }else apply();
-    });
+    if(themeButton && !themeButton.dataset.themeToggleBound){
+      themeButton.dataset.themeToggleBound='true';
+      const taps=[];
+      try{
+        if(matchMedia('(min-width: 1024px)').matches){
+          for(let i=1;i<=5;i++){
+            const audio=new Audio(`/sounds/tap_0${i}.wav`);
+            audio.preload='auto'; audio.volume=0.25; audio.load(); taps.push(audio);
+          }
+        }
+      }catch{} // Audio is optional; theme switching must always work.
+      let activeTap;
+      const playTap=()=>{
+        if(!taps.length)return;
+        try{
+          activeTap?.pause();
+          const audio=taps[Math.floor(Math.random()*taps.length)];
+          audio.currentTime=0; activeTap=audio;
+          audio.play().catch(()=>{});
+        }catch{}
+      };
+      themeButton.addEventListener('click',()=>{
+        playTap();
+        const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+        const apply=()=>{document.documentElement.dataset.theme=next;try{localStorage.setItem('blog-theme',next)}catch{}};
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches && document.startViewTransition){
+          const transition=document.startViewTransition(apply);
+          transition.ready.then(()=>{document.documentElement.animate([{clipPath:next==='dark'?'inset(0 0 100% 0)':'inset(100% 0 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:480,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})}).catch(()=>{});
+        }else apply();
+      });
+    }
     const menuButton=document.querySelector('#menu-toggle'); const menu=document.querySelector('#mobile-menu');
     menuButton?.addEventListener('click',()=>{const open=menu.hasAttribute('hidden');menu.toggleAttribute('hidden',!open);menuButton.setAttribute('aria-expanded',String(open))});
     menu?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{menu.setAttribute('hidden','');menuButton?.setAttribute('aria-expanded','false')}));
+    })();
   </script></body>
 </html>
