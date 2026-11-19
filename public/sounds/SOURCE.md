@@ -4,4 +4,4 @@
 
 Retypeset is distributed under the MIT License. Its copyright and permission notice is preserved in [LICENSE-RETYPESET.txt](./LICENSE-RETYPESET.txt).
 
-The five original WAV files are mono 16-bit PCM, 44.1 kHz, totaling 4,636 bytes. The site plays one randomly selected sound at 25% volume only when the desktop theme button is clicked.
+The five original WAV files are mono 16-bit PCM, 44.1 kHz, totaling 4,636 bytes. The site plays one randomly selected sound at 80% volume only when the desktop theme button is clicked.

@@ -22,7 +22,7 @@ const { title, description, reading = false } = Astro.props;
         if(matchMedia('(min-width: 1024px)').matches){
           for(let i=1;i<=5;i++){
             const audio=new Audio(`/sounds/tap_0${i}.wav`);
-            audio.preload='auto'; audio.volume=0.25; audio.load(); taps.push(audio);
+            audio.preload='auto'; audio.volume=0.8; audio.load(); taps.push(audio);
           }
         }
       }catch{} // Audio is optional; theme switching must always work.

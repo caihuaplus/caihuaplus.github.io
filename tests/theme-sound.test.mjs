@@ -63,7 +63,7 @@ test('desktop click plays once in both directions while preserving the existing 
   p.enableTransitions();
   p.run();
   assert.equal(p.sounds.length, 5);
-  assert.ok(p.sounds.every(audio => audio.preload === 'auto' && audio.volume === 0.25));
+  assert.ok(p.sounds.every(audio => audio.preload === 'auto' && audio.volume === 0.8));
   assert.equal(p.sounds.reduce((sum, audio) => sum + audio.plays, 0), 0);
 
   p.click();
