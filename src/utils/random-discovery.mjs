@@ -15,6 +15,10 @@ export function getDiscoveryData(posts) {
   return { allUrls, categories };
 }
 
+export function shouldShowDiscovery({ allUrls, categories }) {
+  return allUrls.length >= 20 && categories.length >= 3;
+}
+
 export function pickRandomUrl(urls, random = Math.random) {
   if (urls.length === 0) return undefined;
   return urls[Math.floor(random() * urls.length)];

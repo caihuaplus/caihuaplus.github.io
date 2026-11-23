@@ -1,8 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getDiscoveryData, pickRandomUrl } from '../src/utils/random-discovery.mjs';
+import { getDiscoveryData, pickRandomUrl, shouldShowDiscovery } from '../src/utils/random-discovery.mjs';
 
 const post = (slug, category) => ({ data: { slug, category } });
+const collection = (count, categories) => Array.from({ length: count }, (_, index) =>
+  post(`fictional-${index + 1}`, categories[index % categories.length]));
+
+test('discovery needs at least three public categories and twenty current posts', () => {
+  for (const [posts, expected] of [
+    [[], false],
+    [collection(30, ['生活', '阅读']), false],
+    [collection(19, ['生活', '阅读', '手作']), false],
+    [collection(20, ['生活', '阅读', '手作']), true],
+    [collection(35, ['生活', '阅读', '手作', '旅行']), true],
+  ]) {
+    assert.equal(shouldShowDiscovery(getDiscoveryData(posts)), expected);
+  }
+
+  const published = collection(20, ['生活', '阅读', '手作']);
+  assert.equal(shouldShowDiscovery(getDiscoveryData(published.slice(0, -1))), false);
+});
 
 test('empty and single-category collections cannot show discovery', () => {
   assert.equal(getDiscoveryData([]).categories.length, 0);
