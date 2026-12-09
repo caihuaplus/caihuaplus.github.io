@@ -12,6 +12,9 @@ import remarkStringify from 'remark-stringify';
 const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif']);
 const slugPattern = /^[\p{Letter}\p{Number}]+(?:-[\p{Letter}\p{Number}]+)*$/u;
 const processor = unified().use(remarkParse).use(remarkStringify, { bullet: '-', fences: true });
+const calloutTitles = { note: '笔记', tip: '提示', info: '信息', warning: '注意', quote: '引用' };
+const fontOpenPattern = /^<font\s+color\s*=\s*(["'])(#[0-9a-f]{3}(?:[0-9a-f]{3})?)\1\s*>$/i;
+const fontClosePattern = /^<\/font\s*>$/i;
 const sha = (value) => crypto.createHash('sha256').update(value).digest('hex').slice(0, 10);
 const inside = (parent, child) => child === parent || child.startsWith(parent + path.sep);
 
@@ -132,6 +135,94 @@ function descriptionFromTree(tree, relative) {
   fail(relative, 'description 为空，正文中没有可提取的有效段落');
 }
 
+function colorChannels(hex) {
+  const digits = hex.slice(1);
+  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits;
+  return [0, 2, 4].map((index) => parseInt(full.slice(index, index + 2), 16));
+}
+
+function colorLuminance(channels) {
+  const linear = channels.map((value) => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+
+function contrast(first, second) {
+  const a = colorLuminance(first);
+  const b = colorLuminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function readableColor(hex, background, toward) {
+  const original = colorChannels(hex);
+  const backdrop = colorChannels(background);
+  const target = toward === 'black' ? 0 : 255;
+  const toHex = (channels) => `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+  if (contrast(original, backdrop) >= 4.5) return toHex(original);
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 16; i++) {
+    const fraction = (low + high) / 2;
+    const mixed = original.map((channel) => Math.round(channel + (target - channel) * fraction));
+    if (contrast(mixed, backdrop) >= 4.5) high = fraction;
+    else low = fraction;
+  }
+  return toHex(original.map((channel) => Math.round(channel + (target - channel) * high)));
+}
+
+function normalizeColorHtml(tree, relative) {
+  const allowed = new WeakSet();
+  function check(container) {
+    let opened = 0;
+    for (const node of container.children ?? []) {
+      if (node.type === 'html') {
+        const opening = fontOpenPattern.exec(node.value);
+        if (opening) {
+          // Use the least contrasting Callout surfaces so colors also remain readable inside them.
+          const light = readableColor(opening[2], '#f1f2fc', 'black');
+          const dark = readableColor(opening[2], '#3b3428', 'white');
+          node.value = `<span class="obsidian-color" style="--obsidian-color-light:${light};--obsidian-color-dark:${dark}">`;
+          opened++;
+        } else if (fontClosePattern.test(node.value) && opened > 0) {
+          node.value = '</span>';
+          opened--;
+        } else fail(relative, '只允许成对的 <font color="#RRGGBB"> 彩色文字，不允许其他原始 HTML');
+        allowed.add(node);
+      } else if (node.children) check(node);
+    }
+    if (opened) fail(relative, '彩色文字的 <font> 标签必须在同一段落内成对闭合');
+  }
+  check(tree);
+  return allowed;
+}
+
+function decorateCallouts(node, relative) {
+  if (node.type === 'blockquote') {
+    const paragraph = node.children[0];
+    const marker = paragraph?.type === 'paragraph' ? paragraph.children[0] : null;
+    const firstLine = marker?.type === 'text' ? marker.value.split('\n', 1)[0] : '';
+    const match = /^\[!([a-z]+)\]([+-]?)(.*)$/i.exec(firstLine);
+    if (match) {
+      const type = match[1].toLowerCase();
+      if (!Object.hasOwn(calloutTitles, type)) fail(relative, `Callout 类型 ${type} 暂不支持`);
+      if (match[2]) fail(relative, '折叠式 Callout 暂不支持');
+      const title = match[3].trim() || calloutTitles[type];
+      const remainder = marker.value.slice(firstLine.length).replace(/^\n/, '');
+      if (remainder) marker.value = remainder;
+      else paragraph.children.shift();
+      if (!paragraph.children.length) node.children.shift();
+      node.children.unshift({ type: 'paragraph', children: [
+        { type: 'html', value: `<span class="obsidian-callout-title obsidian-callout-title--${type}">` },
+        { type: 'text', value: title },
+        { type: 'html', value: '</span>' },
+      ] });
+    }
+  }
+  for (const child of node.children ?? []) decorateCallouts(child, relative);
+}
+
 function resolvePost(target, current, posts, byPath, byName) {
   const [rawName, heading] = target.split('#', 2);
   if (target.split('#').length > 2 || !rawName.trim()) fail(current.relative, '内部文章引用格式无法安全解析');
@@ -174,9 +265,10 @@ async function resolveImage(reference, current, root) {
 
 async function transformMarkdown(post, context, stage) {
   const tree = processor.parse(post.body);
+  const allowedColorHtml = normalizeColorHtml(tree, post.relative);
   const imageDir = path.join(stage, 'assets', post.slug);
   async function visit(node, parent, index) {
-    if (node.type === 'html' || node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') fail(post.relative, '原始 HTML 或嵌入语法暂不允许发布');
+    if ((node.type === 'html' && !allowedColorHtml.has(node)) || node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') fail(post.relative, '原始 HTML 或嵌入语法暂不允许发布');
     if (node.type === 'image') {
       const image = await resolveImage(node.url, post, context.root);
       await fs.mkdir(imageDir, { recursive: true });
@@ -227,6 +319,7 @@ async function transformMarkdown(post, context, stage) {
     }
   }
   await visit(tree, null, 0);
+  decorateCallouts(tree, post.relative);
   return { body: processor.stringify(tree), description: post.description || descriptionFromTree(tree, post.relative) };
 }
 

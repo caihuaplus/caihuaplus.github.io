@@ -1,0 +1,105 @@
+/* Only validated <font color> input becomes these generated color variables. */
+.prose .obsidian-color {
+  color: var(--obsidian-color-light);
+}
+
+:root[data-theme='dark'] .prose .obsidian-color {
+  color: var(--obsidian-color-dark);
+}
+
+/* A callout remains a blockquote, so its Markdown children still render normally. */
+.prose blockquote:has(> p:first-child > .obsidian-callout-title) {
+  --callout-ink: #5362ad;
+  --callout-fill: #f1f2fc;
+  --callout-edge: #d9def6;
+  margin: 24px 0;
+  padding: 15px 18px 16px;
+  border: 1px solid var(--callout-edge);
+  border-left: 4px solid var(--callout-ink);
+  border-radius: 12px;
+  background: var(--callout-fill);
+  color: var(--text);
+}
+
+.prose blockquote:has(> p:first-child > .obsidian-callout-title--tip) {
+  --callout-ink: #326c52;
+  --callout-fill: #edf7f0;
+  --callout-edge: #cfebd7;
+}
+
+.prose blockquote:has(> p:first-child > .obsidian-callout-title--info) {
+  --callout-ink: #346581;
+  --callout-fill: #ecf5f9;
+  --callout-edge: #d0e5ee;
+}
+
+.prose blockquote:has(> p:first-child > .obsidian-callout-title--warning) {
+  --callout-ink: #8b621d;
+  --callout-fill: #fbf5e9;
+  --callout-edge: #eee0bd;
+}
+
+.prose blockquote:has(> p:first-child > .obsidian-callout-title--quote) {
+  --callout-ink: #5f6571;
+  --callout-fill: #f2f3f5;
+  --callout-edge: #dce0e5;
+}
+
+:root[data-theme='dark'] .prose blockquote:has(> p:first-child > .obsidian-callout-title) {
+  --callout-ink: #b1baff;
+  --callout-fill: #292d41;
+  --callout-edge: #464c69;
+}
+
+:root[data-theme='dark'] .prose blockquote:has(> p:first-child > .obsidian-callout-title--tip) {
+  --callout-ink: #9ed9b8;
+  --callout-fill: #24372f;
+  --callout-edge: #3a5749;
+}
+
+:root[data-theme='dark'] .prose blockquote:has(> p:first-child > .obsidian-callout-title--info) {
+  --callout-ink: #a1d1ea;
+  --callout-fill: #263542;
+  --callout-edge: #3c5363;
+}
+
+:root[data-theme='dark'] .prose blockquote:has(> p:first-child > .obsidian-callout-title--warning) {
+  --callout-ink: #e9c888;
+  --callout-fill: #3b3428;
+  --callout-edge: #5d5039;
+}
+
+:root[data-theme='dark'] .prose blockquote:has(> p:first-child > .obsidian-callout-title--quote) {
+  --callout-ink: #b6becd;
+  --callout-fill: #2b303b;
+  --callout-edge: #454d5b;
+}
+
+.prose blockquote:has(> p:first-child > .obsidian-callout-title) > p:first-child {
+  margin: 0 0 9px;
+  text-align: left;
+}
+
+.prose .obsidian-callout-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+  color: var(--callout-ink);
+  font-size: 0.94em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.prose .obsidian-callout-title::before {
+  content: '✦';
+  font-size: 1.05em;
+}
+
+.prose .obsidian-callout-title--tip::before { content: '✧'; }
+.prose .obsidian-callout-title--info::before { content: 'ⓘ'; }
+.prose .obsidian-callout-title--warning::before { content: '!'; }
+.prose .obsidian-callout-title--quote::before { content: '❝'; }
+
+.prose blockquote:has(> p:first-child > .obsidian-callout-title) > :last-child {
+  margin-bottom: 0;
+}
