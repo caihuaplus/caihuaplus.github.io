@@ -5,6 +5,7 @@ pubDate: "2026-12-09"
 category: "读书笔记"
 tags: ["亲密关系","读书笔记"]
 slug: "review-why-do-i-do-that"
+cover: "./assets/review-why-do-i-do-that/34d0c24941.webp"
 ---
 
 这本书已经读完要两周了，想写个读后感，迟迟没有动笔。
