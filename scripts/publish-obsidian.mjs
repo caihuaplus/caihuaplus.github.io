@@ -54,6 +54,7 @@ function frontmatterFor(post) {
     title: post.title, description: post.description, pubDate: post.pubDate,
     category: post.category, tags: post.tags, slug: post.slug,
   };
+  if (post.cover) fields.cover = post.cover;
   return `---\n${Object.entries(fields).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n\n`;
 }
 
@@ -68,6 +69,7 @@ function parsePost(file, root, raw) {
     if (typeof data[name] !== 'string' || !data[name].trim()) fail(relative, `${name} 必须是非空文字`);
   }
   if (data.description !== undefined && typeof data.description !== 'string') fail(relative, 'description 必须是文字');
+  if (data.cover != null && typeof data.cover !== 'string') fail(relative, 'cover 必须是本地图片路径');
   const date = data.pubDate instanceof Date ? data.pubDate : new Date(data.pubDate);
   if (!data.pubDate || Number.isNaN(date.valueOf())) fail(relative, 'pubDate 必须是有效日期');
   const tags = data.tags ?? [];
@@ -75,6 +77,7 @@ function parsePost(file, root, raw) {
   const slug = data.slug === undefined ? autoSlug(relative) : data.slug;
   if (typeof slug !== 'string' || !slugPattern.test(slug) || slug.length > 100) fail(relative, 'slug 只能使用字母、数字及中间连字符，最长 100 字符');
   return { file, relative, body: parsed.content, title: data.title.trim(), description: data.description?.trim() ?? '',
+    coverReference: data.cover?.trim() ?? '',
     category: data.category.trim(), pubDate: date.toISOString().slice(0, 10), tags: tags.map((tag) => tag.trim()), slug };
 }
 
@@ -249,7 +252,7 @@ async function resolveImage(reference, current, root) {
   if (!imageExtensions.has(ext)) fail(current.relative, '图片格式不受支持');
   const articleDir = path.dirname(current.file);
   const candidates = decoded.includes('/') ? [path.resolve(articleDir, decoded), path.resolve(root, decoded)] :
-    [path.resolve(articleDir, 'assets', decoded), path.resolve(articleDir, decoded)];
+    [path.resolve(articleDir, 'assets', decoded), path.resolve(articleDir, decoded), path.resolve(root, 'assets', decoded)];
   let real;
   for (const candidate of candidates) {
     if (!inside(root, candidate)) continue;
@@ -267,13 +270,19 @@ async function transformMarkdown(post, context, stage) {
   const tree = processor.parse(post.body);
   const allowedColorHtml = normalizeColorHtml(tree, post.relative);
   const imageDir = path.join(stage, 'assets', post.slug);
+  let firstImage;
+  async function copyImage(reference) {
+    const image = await resolveImage(reference, post, context.root);
+    await fs.mkdir(imageDir, { recursive: true });
+    await fs.writeFile(path.join(imageDir, image.name), image.buffer);
+    const url = `./assets/${encodeURIComponent(post.slug)}/${image.name}`;
+    firstImage ??= url;
+    return url;
+  }
   async function visit(node, parent, index) {
     if ((node.type === 'html' && !allowedColorHtml.has(node)) || node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') fail(post.relative, '原始 HTML 或嵌入语法暂不允许发布');
     if (node.type === 'image') {
-      const image = await resolveImage(node.url, post, context.root);
-      await fs.mkdir(imageDir, { recursive: true });
-      await fs.writeFile(path.join(imageDir, image.name), image.buffer);
-      node.url = `./assets/${encodeURIComponent(post.slug)}/${image.name}`;
+      node.url = await copyImage(node.url);
       return;
     }
     if (node.type === 'link') {
@@ -298,10 +307,7 @@ async function transformMarkdown(post, context, stage) {
         const [target, alias] = match[2].split('|', 2);
         if (match[1] === '!') {
           if (!imageExtensions.has(path.extname(target).toLowerCase())) fail(post.relative, '笔记嵌入或不支持的图片格式不能发布');
-          const image = await resolveImage(target, post, context.root);
-          await fs.mkdir(imageDir, { recursive: true });
-          await fs.writeFile(path.join(imageDir, image.name), image.buffer);
-          replacements.push({ type: 'image', url: `./assets/${encodeURIComponent(post.slug)}/${image.name}`, alt: alias || path.basename(target) });
+          replacements.push({ type: 'image', url: await copyImage(target), alt: alias || path.basename(target) });
         } else {
           const link = resolvePost(target, post, context.posts, context.byPath, context.byName);
           replacements.push({ type: 'link', url: link.url, children: [{ type: 'text', value: alias || link.label }] });
@@ -320,7 +326,14 @@ async function transformMarkdown(post, context, stage) {
   }
   await visit(tree, null, 0);
   decorateCallouts(tree, post.relative);
-  return { body: processor.stringify(tree), description: post.description || descriptionFromTree(tree, post.relative) };
+  let cover = firstImage;
+  if (post.coverReference) {
+    const reference = post.coverReference.match(/^!?\[\[([^\[\]]+)\]\]$/)?.[1] ?? post.coverReference;
+    if (reference.includes('|')) fail(post.relative, 'cover 只允许图片路径，不支持别名');
+    cover = await copyImage(reference);
+  }
+  return { body: processor.stringify(tree), description: post.description || descriptionFromTree(tree, post.relative),
+    cover: cover ? decodeURIComponent(cover) : undefined };
 }
 
 export async function generate(vault, stage) {
@@ -349,8 +362,8 @@ export async function generate(vault, stage) {
   const context = { root, posts, byPath, byName };
   await fs.mkdir(stage, { recursive: true });
   for (const post of posts) {
-    const { body, description } = await transformMarkdown(post, context, stage);
-    await fs.writeFile(path.join(stage, `${post.slug}.md`), frontmatterFor({ ...post, description }) + body);
+    const { body, description, cover } = await transformMarkdown(post, context, stage);
+    await fs.writeFile(path.join(stage, `${post.slug}.md`), frontmatterFor({ ...post, description, cover }) + body);
   }
   return { count: posts.length, slugs: posts.map((post) => post.slug) };
 }

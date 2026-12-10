@@ -19,6 +19,7 @@
 .post-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 17px}
 .post-card-footer{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px;min-width:0;font-size:12px;line-height:1.55;color:var(--muted)}
 .post-page-views{display:inline-flex;align-items:center;gap:5px;flex:none;margin-right:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.post-page-views[hidden]{display:none}
 .post-page-views svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .post-card-meta{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;text-align:right;min-width:0}
 .post-card-meta a:hover,.post-card-meta a:focus-visible{color:var(--accent)}
@@ -32,7 +33,7 @@
 .post-enter:hover span,.post-enter:focus-visible span{transform:translate(4px,-2px)}
 .post-card.has-cover .post-card-body{padding-right:25px;margin-right:28%}
 .post-cover{width:28%;background:var(--surface-soft)}
-.post-cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s ease,filter .25s ease}
+.post-cover img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .25s ease,filter .25s ease}
 .post-cover:hover img,.post-cover:focus-visible img{transform:scale(1.04);filter:brightness(.72)}
 .cover-arrow{position:absolute;color:#fff;font:54px/1 Arial,sans-serif;opacity:0;transform:scale(.65);transition:opacity .18s ease,transform .18s ease}
 .post-cover:hover .cover-arrow,.post-cover:focus-visible .cover-arrow{opacity:1;transform:scale(1)}
@@ -44,6 +45,7 @@
 .article-header{border:0;padding:0;margin-bottom:58px}
 .article-header h1{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:36px;font-weight:700;line-height:1.33;letter-spacing:.05em;text-wrap:balance;margin:0 0 8px}
 .article-header .post-meta{font-size:13px;line-height:1.5;letter-spacing:.01em}
+.article-header .post-page-views{margin-left:12px;margin-right:0;vertical-align:middle}
 /* Mixed reading typography: serif headings, clear sans-serif body text. */
 .article--mixed .article-header h1,.article--mixed .prose :is(h1,h2,h3){font-family:"STIX","EarlySummer",ui-serif,Georgia,Cambria,"Times New Roman",serif}
 
