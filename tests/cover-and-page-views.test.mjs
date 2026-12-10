@@ -129,7 +129,9 @@ test('page view paths ignore query and hash, parse formatted counts, and separat
   const calls = [];
   const fetcher = async (url) => { calls.push(url); return { ok: true, status: 200, json: async () => ({ count: '1,360' }) }; };
   assert.deepEqual(await readPageViews(path, fetcher), { status: 'ok', count: 1360 });
-  assert.equal(calls[0], `https://caihuaplus.goatcounter.com/counter/${encodeURIComponent(path)}.json`);
+  assert.equal(calls[0], 'https://caihuaplus.goatcounter.com/counter/%2Fblog%2F%25E4%25B8%25AD%25E6%2596%2587-article.json?start=2026-12-09');
+  await readPageViews(articlePath('review-why-do-i-do-that'), fetcher);
+  assert.equal(calls[1], 'https://caihuaplus.goatcounter.com/counter/%2Fblog%2Freview-why-do-i-do-that.json?start=2026-12-09');
   assert.deepEqual(await readPageViews(path, async () => ({ status: 404 })), { status: 'missing' });
   assert.deepEqual(await readPageViews(path, async () => ({ ok: true, status: 200, json: async () => ({ count: '0' }) })), { status: 'ok', count: 0 });
   assert.deepEqual(await readPageViews(path, async () => { throw new Error('network'); }), { status: 'error' });

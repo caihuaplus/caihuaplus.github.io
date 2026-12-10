@@ -1,5 +1,6 @@
 const counterOrigin = 'https://caihuaplus.goatcounter.com';
 const blogOrigin = 'https://caihuaplus.github.io';
+const counterStart = '2026-12-09';
 
 export function articlePath(slug) {
   return `/blog/${encodeURIComponent(slug)}/`;
@@ -19,7 +20,8 @@ export function parsePageViewCount(value) {
 
 export async function readPageViews(path, fetcher = fetch) {
   try {
-    const url = `${counterOrigin}/counter/${encodeURIComponent(path)}.json`;
+    const counterPath = path.replace(/\/$/, '');
+    const url = `${counterOrigin}/counter/${encodeURIComponent(counterPath)}.json?start=${counterStart}`;
     const response = await fetcher(url);
     if (response.status === 404) return { status: 'missing' };
     if (!response.ok) return { status: 'error' };
